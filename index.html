@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivaldi ブラウザ徹底解説</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 20px auto;
+            /* ティッカーとハンバーガーメニューの高さに合わせてpadding-topを調整 */
+            padding: 120px 20px 20px; /* 上部に余裕を持たせる */
+            background-color: #f4f4f4;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+            margin-top: 0; /* bodyのpadding-topで調整するため、h1のtopマージンをリセット */
+        }
+        h2 {
+            color: #2c3e50;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+        details {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        summary {
+            font-weight: bold;
+            padding: 15px 20px;
+            cursor: pointer;
+            outline: none;
+            list-style: none;
+            display: block;
+            position: relative;
+            font-size: 1.1em;
+            color: #34495e;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        summary::after {
+            content: '+';
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5em;
+            color: #3498db;
+            transition: transform 0.2s;
+        }
+        details[open] summary::after {
+            content: '-';
+            transform: translateY(-50%) rotate(0deg);
+        }
+        .content {
+            padding: 10px 20px 20px;
+            border-top: 1px solid #eee;
+        }
+        .content h3 {
+            color: #34495e;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        .content ul {
+            list-style-type: disc;
+            margin-left: 20px;
+            padding: 0;
+        }
+        .content ol {
+            list-style-type: decimal;
+            margin-left: 20px;
+            padding: 0;
+        }
+        .content li {
+            margin-bottom: 8px;
+        }
+        .code-block-container {
+            position: relative;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+        pre {
+            background-color: #eee;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            padding-right: 50px;
+        }
+        code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background-color: #e9e9e9;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .copy-button {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .copy-button:hover {
+            opacity: 1;
+        }
+        .copy-button:active {
+            background-color: #2980b9;
+        }
+        .term-popup {
+            cursor: help;
+            border-bottom: 1px dotted #007bff;
+        }
+        .popup-window {
+            display: none;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            border: 1px solid #ccc;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 8px;
+            z-index: 1000;
+            max-width: 400px;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        .popup-window h4 {
+            margin-top: 0;
+            color: #34495e;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+        .popup-window .close-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            cursor: pointer;
+            color: #888;
+        }
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        .note {
+            background-color: #e8f5e9;
+            border-left: 5px solid #4CAF50;
+            padding: 10px 15px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+        .warning {
+            background-color: #fff3e0;
+            border-left: 5px solid #ff9800;
+            padding: 10px 15px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+        /* ティッカー用スタイル */
+        .ticker-container {
+            width: 100%;
+            overflow: hidden;
+            background-color: #e0f2f7;
+            padding: 10px 20px; /* 左右のpaddingをbodyと合わせる */
+            border-radius: 5px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+
+            position: fixed; /* 画面上部に固定 */
+            top: 0; /* 画面上端に配置 */
+            left: 50%; /* 中央に配置 */
+            transform: translateX(-50%); /* 中央寄せの調整 */
+            max-width: 900px; /* bodyのmax-widthに合わせる */
+            z-index: 990; /* 他の要素より手前に */
+            box-sizing: border-box; /* paddingを含めて幅を計算 */
+            display: flex; /* ボタンとティッカーラップを横並びにするため */
+            align-items: center; /* 垂直方向中央寄せ */
+            height: 60px; /* 高さを固定 */
+        }
+        .ticker-wrap {
+            flex-grow: 1; /* 残りのスペースを埋める */
+            display: inline-block;
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: ticker 100s linear infinite;
+        }
+        .ticker-item {
+            display: inline-block;
+            margin-right: 30px;
+            font-size: 0.95em;
+            color: #2c3e50;
+        }
+
+        @keyframes ticker {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        /* ハンバーガーメニューとサイドナビゲーション */
+        .sidenav {
+            height: 100%;
+            width: 0;
+            position: fixed;
+            z-index: 1000;
+            top: 0;
+            left: 0; /* 左からスライドイン */
+            background-color: #111;
+            overflow-x: hidden;
+            transition: 0.5s;
+            padding-top: 60px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3); /* box-shadowの向きを調整 */
+        }
+
+        .sidenav a {
+            padding: 8px 8px 8px 32px;
+            text-decoration: none;
+            font-size: 20px;
+            color: #818181;
+            display: block;
+            transition: 0.3s;
+        }
+
+        .sidenav a:hover {
+            color: #f1f1f1;
+        }
+
+        .sidenav .closebtn {
+            position: absolute;
+            top: 0;
+            right: 25px;
+            font-size: 36px;
+            margin-left: 50px;
+        }
+
+        @media screen and (max-height: 450px) {
+            .sidenav {padding-top: 15px;}
+            .sidenav a {font-size: 18px;}
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="tickerContainer" class="ticker-container">
+        <div id="tickerWrap" class="ticker-wrap">
+        </div>
+    </div>
+
+    <div id="mySidenav" class="sidenav">
+        <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
+        <a href="#section-intro">Vivaldiとは？</a>
+        <a href="#section-compare">VivaldiとChromeの違い</a>
+        <a href="#section-first-steps">Vivaldiを使ったことがない人がまずすべきこと</a>
+        <a href="#section-sync">Vivaldiの同期機能</a>
+        <a href="#section-pro-tips">Vivaldiの便利な使い方（使いこなし方）</a>
+        <a href="#section-google-services">GoogleサービスをVivaldiで便利に使う方法</a>
+        <a href="#section-mobile">スマートフォン版Vivaldi</a>
+        <a href="#section-shortcuts">Vivaldiのショートカットキー一覧</a>
+        <a href="#section-faq">よくある質問（FAQ）</a>
+        <a href="#section-deep-dive">深い理解を得たい人のための解説</a>
+    </div>
+
+    <h1>Vivaldi ブラウザ徹底解説</h1>
+
+    <p>Vivaldiは、ユーザーの「自分らしさ」を追求できる高機能ブラウザです。Chromeとは一線を画すカスタマイズ性と、豊富な独自機能で、あなたのウェブ体験をより快適で生産的なものに変えます。</p>
+
+    <h2 id="section-intro">Vivaldiとは？</h2>
+    <details>
+        <summary>Vivaldiとは？</summary>
+        <div class="content">
+            <p><strong>Vivaldi（ヴィヴァルディ）</strong>は、<span class="term-popup" data-term="Opera">Opera</span>ブラウザの共同創業者であり元CEOのジョン・フォン・テッツナー氏が、ユーザーの意見を重視して開発したWebブラウザです。<span class="term-popup" data-term="Chromium">Chrome</span>やEdgeと同様にChromiumオープンソースプロジェクトをベースにしていますが、その最大の特徴は**驚異的なカスタマイズ性**と、ユーザーの生産性を向上させるための**豊富な独自機能**にあります。</p>
+            <ul>
+                <li><strong>カスタマイズ性:</strong> ユーザーインターフェース（<span class="term-popup" data-term="UI">UI</span>）の配置（タブバー、アドレスバーなど）から、配色、フォント、キーボードショートカット、マウスジェスチャーに至るまで、あらゆる要素を自分の好みに合わせて変更できます。</li>
+                <li><strong>多機能性:</strong> 広告ブロッカー、<span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>、スクリーンショット機能、メモ、<span class="term-popup" data-term="WebPanel">ウェブパネル</span>、<span class="term-popup" data-term="TabStack">タブスタック</span>、メールクライアント、カレンダー、<span class="term-popup" data-term="RSSReader">RSSリーダー</span>など、ブラウジングに必要な多くの機能が標準で組み込まれています。</li>
+                <li><strong>プライバシー重視:</strong> ユーザーの閲覧履歴や個人情報を追跡せず、プライバシー保護に力を入れています。</li>
+            </ul>
+        </div>
+    </details>
+
+    <h2 id="section-compare">VivaldiとChromeの違い</h2>
+    <details>
+        <summary>VivaldiとChromeの違い</summary>
+        <div class="content">
+            <p>VivaldiとGoogle <span class="term-popup" data-term="Chrome">Chrome</span>はどちらも<span class="term-popup" data-term="Chromium">Chromium</span>をベースにしていますが、思想と機能面で大きな違いがあります。</p>
+            <ul>
+                <li><strong>カスタマイズ性:</strong>
+                    <ul>
+                        <li><strong>Vivaldi:</strong> 圧倒的なカスタマイズ性を提供します。<span class="term-popup" data-term="UI">UI</span>要素の配置、テーマ、タブの挙動、マウスジェスチャー、キーボードショートカットなど、あらゆる設定を細かく調整できます。</li>
+                        <li><strong>Chrome:</strong> シンプルさを重視しており、カスタマイズの自由度はVivaldiに比べて非常に限定的です。</li>
+                    </ul>
+                </li>
+                <li><strong>独自機能:</strong>
+                    <ul>
+                        <li><strong>Vivaldi:</strong> <span class="term-popup" data-term="TabStack">タブスタック</span>（タブのグループ化）、<span class="term-popup" data-term="WebPanel">ウェブパネル</span>（サイドバーにWebサイトを表示）、メモ機能、スクリーンショット機能、内蔵メーラー・カレンダー・<span class="term-popup" data-term="RSSReader">RSSリーダー</span>、<span class="term-popup" data-term="CommandChain">コマンドチェイン</span>など、独自の高機能が多数搭載されています。</li>
+                        <li><strong>Chrome:</strong> 基本的なブラウジング機能に特化しており、これらの機能は通常、拡張機能で補う必要があります。</li>
+                    </ul>
+                </li>
+                <li><strong>プライバシー:</strong>
+                    <ul>
+                        <li><strong>Vivaldi:</strong> ユーザーのプライバシー保護を強く打ち出しており、データ収集を最小限に抑えています。独自の広告ブロッカーと<span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>を内蔵しています。</li>
+                        <li><strong>Chrome:</strong> Googleのサービスとの連携が深く、ユーザーの閲覧データが広告配信などに利用される可能性があります。</li>
+                    </ul>
+                </li>
+                <li><strong>動作の軽さ:</strong>
+                    <ul>
+                        <li><strong>Vivaldi:</strong> 多くの機能を搭載しているため、Chromeと比較して起動時やメモリ使用量が多い場合があります。しかし、タブ休止機能などで工夫されています。</li>
+                        <li><strong>Chrome:</strong> シンプルな機能構成のため、比較的軽量に動作します。</li>
+                    </ul>
+                </li>
+                <li><strong>哲学:</strong>
+                    <ul>
+                        <li><strong>Vivaldi:</strong> ユーザーが自分にとって最適なブラウザを構築できる「パーソナライズ」と「パワーユーザー向け機能」を重視しています。</li>
+                        <li><strong>Chrome:</strong> シンプルで高速なブラウジング体験を、より多くのユーザーに提供することを目指しています。</li>
+                    </ul>
+                </li>
+            </ul>
+            <p>どちらも<span class="term-popup" data-term="Chromium">Chromium</span>ベースであるため、<span class="term-popup" data-term="ChromeWebStore">Chromeウェブストア</span>の拡張機能は両方のブラウザで利用できます。しかし、Vivaldiの豊富な内蔵機能により、多くの拡張機能が不要になることもあります。</p>
+        </div>
+    </details>
+
+    <h2 id="section-first-steps">Vivaldiを使ったことがない人がまずすべきこと</h2>
+    <details>
+        <summary>Vivaldiを使ったことがない人がまずすべきこと</summary>
+        <div class="content">
+            <p>Vivaldiを初めて使う方のために、まず試してほしいことをまとめました。</p>
+            <ol>
+                <li><h3>Vivaldiをダウンロードしてインストールする</h3>
+                    <ul>
+                        <li>Vivaldiの公式サイト (<a href="https://vivaldi.com/" target="_blank">vivaldi.com</a>) から、お使いのOS（Windows, macOS, Linux, Android）に合ったインストーラーをダウンロードし、指示に従ってインストールします。</li>
+                    </ul>
+                </li>
+                <li><h3>初回起動時の設定ウィザードを進める</h3>
+                    <ul>
+                        <li>インストール後、初めてVivaldiを起動すると、いくつかの基本的な設定を選択するウィザードが表示されます。
+                            <ul>
+                                <li><strong>テーマの選択:</strong> ライト/ダークモードやカスタムテーマを選べます。後で変更可能なので、気軽に選んでみましょう。</li>
+                                <li><strong>タブバーやアドレスバーの配置:</strong> 上、下、左、右から選択できます。これも後で変更可能です。</li>
+                                <li><strong>データのインポート:</strong> 既存のブラウザ（Chrome, Firefoxなど）からブックマークや履歴、パスワードなどをインポートできます。快適な移行のために、ぜひ利用しましょう。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li><h3>「スピードダイヤル」をカスタマイズする</h3>
+                    <ul>
+                        <li>Vivaldiの新規タブページは「スピードダイヤル」と呼ばれ、よく使うサイトをタイル形式で表示できます。
+                            <ul>
+                                <li><strong>新規スピードダイヤルの追加:</strong> <code>+</code>ボタンをクリックして、お気に入りのサイトを追加してみましょう。</li>
+                                <li><strong>フォルダ作成:</strong> 複数のサイトをフォルダにまとめて整理することもできます。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li><h3>「ウェブパネル」を試してみる</h3>
+                    <ul>
+                        <li>Vivaldiの左側にあるサイドバー（パネル）には、「<span class="term-popup" data-term="WebPanel">ウェブパネル</span>」という独自の機能があります。
+                            <ul>
+                                <li><strong>ウェブパネルの追加:</strong> パネル下部の<code>+</code>アイコンをクリックし、SNSやニュースサイト、チャットアプリなどの<span class="term-popup" data-term="URL">URL</span>を入力して追加してみましょう。</li>
+                                <li><strong>活用例:</strong> TwitterやSlackなどをウェブパネルに追加すれば、メインのブラウジング画面を邪魔することなく、常に情報をチェックできます。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li><h3>「タブスタック」を体験する</h3>
+                    <ul>
+                        <li>複数のタブを一つのグループとしてまとめることができる機能です。
+                            <ul>
+                                <li><strong>タブの重ね方:</b> 一つのタブを別のタブの上にドラッグ＆ドロップすると、<span class="term-popup" data-term="TabStack">タブスタック</span>が作成されます。</li>
+                                <li><strong>メリット:</strong> 同じテーマのタブを整理でき、タブバーがすっきりします。</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li><h3>設定画面を少し覗いてみる</h3>
+                    <ul>
+                        <li>右上のVivaldiアイコン（またはメニューバーの「ツール」→「設定」）から設定画面を開いてみましょう。膨大な設定項目がありますが、まずは興味のある部分から触ってみるのがおすすめです。</li>
+                    </ul>
+                </li>
+            </ol>
+            <p>これらの基本的な機能を試すことで、Vivaldiの魅力の一端を感じられるはずです。慣れてきたら、さらに多くのカスタマイズや高機能に挑戦してみてください。</p>
+        </div>
+    </details>
+
+    ---
+    <h2 id="section-sync">Vivaldiの同期機能</h2>
+    <details>
+        <summary>Vivaldiの同期機能</summary>
+        <div class="content">
+            <p>Vivaldiは、複数のデバイス（デスクトップPC、ノートPC、スマートフォンなど）間でブックマーク、パスワード、履歴、設定などのデータを**安全に同期**できる独自の同期機能を提供しています。</p>
+            <ul>
+                <li><strong>エンドツーエンド暗号化:</strong>
+                    <p>Vivaldiの同期機能は、ユーザーのデータがデバイス間で同期される際に、**エンドツーエンドで暗号化**されます。これは、Vivaldi社を含め、誰もあなたのデータにアクセスできないことを意味します。プライバシーを重視するVivaldiならではの強力なセキュリティ対策です。</p>
+                    <p>同期を設定する際に、アカウントのパスワードとは別に「暗号化パスワード」を設定します。この暗号化パスワードを知っているのはあなただけであり、サーバーに保存された同期データもこのパスワードで保護されます。</p>
+                </li>
+                <li><strong>同期できるデータ:</strong>
+                    <ul>
+                        <li><strong>ブックマーク:</strong> お気に入りのウェブサイトを同期します。</li>
+                        <li><strong>スピードダイヤル:</strong> 新規タブページのタイル表示サイトを同期します。</li>
+                        <li><strong>パスワード:</strong> ログイン情報を安全に同期します。（別途暗号化パスワードが必要です）</li>
+                        <li><strong>履歴:</strong> 閲覧履歴を同期し、他のデバイスで開いたページにアクセスできます。</li>
+                        <li><strong>開いているタブ:</strong> 他のデバイスで開いているタブを一覧表示し、すぐに開くことができます。</li>
+                        <li><strong>設定:</strong> ブラウザの設定（テーマ、UIレイアウトなど）を同期し、どのデバイスでも一貫した環境で利用できます。</li>
+                        <li><strong>メモ:</strong> Vivaldiのメモ機能を同期します。</li>
+                        <li><strong>リーディングリスト:</strong> 後で読みたい記事のリストを同期します。</li>
+                        <li><strong>拡張機能:</strong> インストールされている拡張機能も同期対象にできます。</li>
+                    </ul>
+                </li>
+                <li><strong>設定方法:</strong>
+                    <ol>
+                        <li>Vivaldiブラウザの「設定」を開きます。</li>
+                        <li>左側のメニューから「同期」を選択します。</li>
+                        <li>Vivaldiアカウントをお持ちでない場合は作成し、ログインします。</li>
+                        <li>「同期するデータを選択」で、同期したい項目のチェックボックスをオンにします。</li>
+                        <li>「暗号化パスワード」を設定し、**絶対に忘れないように**安全な場所に控えておきましょう。このパスワードがないと、同期された暗号化データにアクセスできなくなります。</li>
+                    </ol>
+                </li>
+            </ul>
+            <p class="note">
+                Vivaldiの同期機能は、プライバシーとセキュリティを重視しつつ、ユーザーの利便性を高めるための重要な機能です。複数のデバイスでVivaldiを利用している場合は、ぜひ設定をおすすめします。
+            </p>
+        </div>
+    </details>
+
+    ---
+    <h2 id="section-pro-tips">Vivaldiの便利な使い方（使いこなし方）</h2>
+    <details>
+        <summary>Vivaldiの便利な使い方（使いこなし方）</summary>
+        <div class="content">
+            <p>Vivaldiの真価は、その豊富な機能をいかに使いこなすかにあります。ここでは、より生産的なブラウジングを実現するための便利な使い方を紹介します。</p>
+
+            <h3>1. タブ管理を極める</h3>
+            <ul>
+                <li><strong>タブスタックとタイリング:</strong>
+                    <ul>
+                        <li><strong><span class="term-popup" data-term="TabStack">タブスタック</span>:</strong> 関連するタブをグループ化し、タブバーを整理します。複数のタブを選択して右クリック→「タブスタックを作成」でも可能です。</li>
+                        <li><strong><span class="term-popup" data-term="TabTiling">タブタイリング</span>:</strong> タブスタック内のタブや、複数選択したタブを右クリック→「タブをタイル表示」を選択すると、複数のページを1つのウィンドウ内で並べて表示できます。情報比較や作業効率向上に役立ちます。</li>
+                    </ul>
+                </li>
+                <li><strong>タブの休止:</strong>
+                    <ul>
+                        <li>開いているタブを右クリックし、「バックグラウンドタブを休止」を選択すると、現在見ていないタブのメモリ使用量を抑えられます。PCの動作が重いと感じたときに効果的です。</li>
+                    </ul>
+                </li>
+                <li><strong>タブのプレビュー:</strong>
+                    <ul>
+                        <li>タブバーのタブにマウスカーソルを合わせると、そのタブの内容が小さなプレビューとして表示されます。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h3>2. 生産性向上ツールを活用する</h3>
+            <ul>
+                <li><strong><span class="term-popup" data-term="WebPanel">ウェブパネル</span>:</strong>
+                    <ul>
+                        <li>サイドバーに常に表示しておきたいWebサイト（SNS、メッセンジャー、辞書など）を登録します。メインの作業を中断せずに情報を確認できるため、切り替えの手間が省けます。</li>
+                    </ul>
+                </li>
+                <li><strong>メモ機能:</strong>
+                    <ul>
+                        <li>ウェブページ上で選択したテキストや画像、ページ全体を直接メモとして保存できます。後から検索したり、タグ付けして整理したりすることも可能です。</li>
+                        <li>メモには<span class="term-popup" data-term="URL">URL</span>やスクリーンショットも自動で紐付けられます。</li>
+                    </ul>
+                </li>
+                <li><strong>スクリーンショット機能:</strong>
+                    <ul>
+                        <li>ブラウザに内蔵されたキャプチャ機能で、表示されている部分、選択範囲、またはページ全体を簡単にスクリーンショットとして保存できます。</li>
+                    </ul>
+                </li>
+                <li><strong>リーディングリスト:</strong>
+                    <ul>
+                        <li>後で読みたい記事やページを一時的に保存しておく機能です。ブックマークとは異なり、読んだらリストから簡単に削除できます。</li>
+                    </ul>
+                </li>
+                <li><strong>内蔵メーラー、カレンダー、<span class="term-popup" data-term="RSSReader">RSSリーダー</span>:</strong>
+                    <ul>
+                        <li>Vivaldi内にこれらの機能を集約することで、複数のアプリを切り替えることなく、ブラウザ上で情報の確認と管理が完結します。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h3>3. 操作を高速化する</h3>
+            <ul>
+                <li><strong><span class="term-popup" data-term="QuickCommands">クイックコマンド</span>:</strong>
+                    <ul>
+                        <li><code>F2</code>キー（または<code>Ctrl + E</code>）を押すと表示される検索バーのようなものです。開いているタブの検索、ブックマークの検索、履歴の検索、設定の呼び出し、さらにはコマンドの実行まで、キーボード入力だけでほとんどの操作が可能です。</li>
+                    </ul>
+                </li>
+                <li><strong>マウスジェスチャー:</strong>
+                    <ul>
+                        <li>マウスの右ボタンを押しながら特定のパターンで動かすことで、タブの開閉、ページの戻る/進む、スクロールなど、様々な操作を実行できます。自分好みにカスタマイズも可能です。</li>
+                    </ul>
+                </li>
+                <li><strong>キーボードショートカット:</strong>
+                    <ul>
+                        <li>Vivaldiは膨大な数のキーボードショートカットを設定できます。よく使う操作に自分だけのショートカットを割り当てて、作業効率を飛躍的に向上させましょう。</li>
+                    </ul>
+                </li>
+                <li><strong><span class="term-popup" data-term="CommandChain">コマンドチェイン</span>:</strong>
+                    <ul>
+                        <li>複数のブラウザコマンド（例: 「アクティブタブを休止」→「新しいタブを開く」）を組み合わせて、一つのアクションで実行できる機能です。複雑な操作をワンクリックで実行したい場合に便利です。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h3>4. プライバシーとセキュリティ</h3>
+            <ul>
+                <li><strong>広告ブロッカーと<span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>:</strong>
+                    <ul>
+                        <li>設定から有効にすることで、Webサイトの広告や、ユーザーの行動を追跡するトラッカーを自動的にブロックし、プライバシーを保護しつつページの読み込み速度も向上させます。</li>
+                    </ul>
+                </li>
+                <li><strong><span class="term-popup" data-term="BreakMode">ブレイクモード</span>:</strong>
+                    <ul>
+                        <li>休憩が必要な時に「ブレイクモード」を有効にすると、全てのコンテンツが非表示になり、オーディオもミュートされます。タイマー設定も可能です。集中したい時や休憩を促したい時に役立ちます。</li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </details>
+
+    <h2 id="section-google-services">GoogleサービスをVivaldiで便利に使う方法</h2>
+    <details>
+        <summary>GoogleサービスをVivaldiで便利に使う方法</summary>
+        <div class="content">
+            <p>Vivaldiは<span class="term-popup" data-term="Chromium">Chromium</span>をベースとしているため、Googleのサービスも問題なく利用できます。Vivaldiの独自機能を活用することで、Chromeと同じかそれ以上に便利にGoogleサービスを使うことができます。</p>
+
+            <h3>1. Googleを既定の検索エンジンにする</h3>
+            <ul>
+                <li>Vivaldiの「設定」→「検索」から、デフォルトの検索エンジンをGoogleに設定できます。また、アドレスバーに直接検索キーワードを入力するだけでGoogle検索が実行されるようになります。</li>
+            </ul>
+
+            <h3>2. Googleサービスを「ウェブパネル」に追加する</h3>
+            <ul>
+                <li>Gmail、Googleカレンダー、Google Keep、Google翻訳など、頻繁に使うGoogleサービスを<span class="term-popup" data-term="WebPanel">ウェブパネル</span>（サイドバー）に追加すると非常に便利です。
+                    <ol>
+                        <li>サイドバーの「+」アイコンをクリック。</li>
+                        <li>追加したいGoogleサービスの<span class="term-popup" data-term="URL">URL">URL</span>（例: <code>https://mail.google.com/</code>）を入力し、「ウェブパネルを追加」をクリック。</li>
+                        <li>ウェブパネルに表示されたアイコンをクリックすれば、メインブラウザ画面の横にいつでもGoogleサービスを表示できます。メールをチェックしながらウェブを閲覧したり、翻訳しながら記事を読んだりといった使い方が可能です。</li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h3>3. ChromeウェブストアのGoogle関連拡張機能を活用する</h3>
+            <ul>
+                <li>Vivaldiは<span class="term-popup" data-term="ChromeWebStore">Chromeウェブストア</span>の拡張機能に対応しているため、Googleが提供する公式拡張機能や、Googleサービスと連携するサードパーティ製拡張機能も利用できます。
+                    <ul>
+                        <li>例: Google翻訳拡張機能、Google Keep Chrome拡張機能、Google ドキュメント オフラインなど。</li>
+                    </ul>
+                </li>
+            </ul>
+
+            <h3>4. Googleアカウントで同期する</h3>
+            <ul>
+                <li>Chromeユーザーの場合、Googleアカウントにログインすることで、ブックマークやパスワード、履歴などをVivaldiにインポートできます。また、Vivaldi独自の同期機能とは別に、Googleアカウントの同期機能を使うことも可能です。</li>
+            </ul>
+
+            <h3>5. Vivaldiのメモ機能とGoogle Keepの連携</h3>
+            <ul>
+                <li>Vivaldiの内蔵メモ機能は非常に強力ですが、もしGoogle Keepを使い慣れている場合は、Google Keepを<span class="term-popup" data-term="WebPanel">ウェブパネル</span>に追加するか、<span class="term-popup" data-term="ChromeWebStore">Chromeウェブストア</span>からGoogle Keep拡張機能をインストールすることで、Vivaldi内でシームレスにKeepを利用できます。</li>
+            </ul>
+
+            <p class="note">
+                <strong>プライバシーに関する注意点:</strong><br>
+                Vivaldi自体はユーザーのプライバシー保護を重視していますが、Googleサービスを利用する際には、Googleのプライバシーポリシーが適用されます。Vivaldiの<span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>や広告ブロッカーを有効にすることで、ある程度の追跡は防げますが、Googleサービス上での行動データはGoogleによって収集される可能性があります。この点を理解した上で、ご自身の判断でご利用ください。
+            </p>
+        </div>
+    </details>
+
+    ---
+    <h2 id="section-mobile">スマートフォン版Vivaldi</h2>
+    <details>
+        <summary>スマートフォン版Vivaldi</summary>
+        <div class="content">
+            <p>Vivaldiはデスクトップ版だけでなく、**Androidスマートフォン向けにも提供**されており、デスクトップ版の強力な機能の多くをモバイル環境でも利用できます。</p>
+            <ul>
+                <li><strong>デスクトップ版との連携:</strong>
+                    <ul>
+                        <li>前述のVivaldi独自の**同期機能**を利用することで、デスクトップ版とスマートフォン版の間で、ブックマーク、パスワード、開いているタブ、履歴、メモなどのデータをシームレスに同期できます。これにより、PCで見ていたページをスマートフォンで、またはその逆で簡単に続きから閲覧することができます。</li>
+                    </ul>
+                </li>
+                <li><strong>モバイル独自の機能と利便性:</strong>
+                    <ul>
+                        <li><strong>タブスタック:</strong> モバイルでもタブスタック機能が利用でき、タブの整理がしやすくなっています。</li>
+                        <li><strong>トラッカー＆広告ブロッカー:</strong> デスクトップ版と同様に、プライバシー保護と高速なウェブ閲覧のために、内蔵のトラッカーブロッカーと広告ブロッカーが利用可能です。</li>
+                        <li><strong>メモ機能:</strong> モバイルからもウェブページの内容を素早くメモし、同期できます。</li>
+                        <li><strong>スクリーンショット機能:</strong> モバイルでも手軽にウェブページのスクリーンショットを撮影・保存できます。</li>
+                        <li><strong>ページアクション:</strong> ページの表示をモノクロにしたり、リーダーモードにしたりと、モバイル環境でも表示をカスタマイズできます。</li>
+                        <li><strong>QRコードスキャナー:</strong> URLのQRコードを生成したり、QRコードをスキャンして開く機能が内蔵されています。</li>
+                        <li><strong>パネル:</strong> ブックマーク、履歴、メモ、ダウンロードなどのパネルを左側に表示でき、素早くアクセスできます。</li>
+                        <li><strong>UIのカスタマイズ:</strong> アドレスバーやタブバーの配置を上下で切り替えるなど、モバイル環境に合わせたUI調整も可能です。</li>
+                    </ul>
+                </li>
+                <li><strong>ダウンロードとインストール:</strong>
+                    <ul>
+                        <li>Android版Vivaldiは、Google Playストアから無料でダウンロードしてインストールできます。</li>
+                    </ul>
+                </li>
+            </ul>
+            <p class="note">
+                スマートフォン版Vivaldiは、デスクトップ版の「パーソナライズ」と「多機能性」の哲学をモバイル環境にも持ち込んでおり、外出先でも効率的かつプライバシーに配慮したブラウジング体験を提供します。
+            </p>
+        </div>
+    </details>
+
+    ---
+    <h2 id="section-shortcuts">Vivaldiのショートカットキー一覧</h2>
+    <details>
+        <summary>Vivaldiのショートカットキー一覧</summary>
+        <div class="content">
+            <p>Vivaldiは、キーボードショートカットを豊富にカスタマイズできるのが大きな特徴です。ここでは、デフォルトで設定されている代表的なショートカットキーの一部を紹介します。これらを使いこなすことで、Vivaldiの操作が格段に速くなります。</p>
+
+            <h3>一般操作</h3>
+            <ul>
+                <li><strong>新しいタブを開く:</strong> <code>Ctrl + T</code> (macOS: <code>⌘ + T</code>)</li>
+                <li><strong>現在のタブを閉じる:</strong> <code>Ctrl + W</code> (macOS: <code>⌘ + W</code>)</li>
+                <li><strong>閉じたタブを復元:</strong> <code>Ctrl + Shift + T</code> (macOS: <code>⌘ + Shift + T</code>)</li>
+                <li><strong>新しいウィンドウを開く:</strong> <code>Ctrl + N</code> (macOS: <code>⌘ + N</code>)</li>
+                <li><strong>プライベートウィンドウを開く:</strong> <code>Ctrl + Shift + N</code> (macOS: <code>⌘ + Shift + N</code>)</li>
+                <li><strong>ブラウザを閉じる:</strong> <code>Ctrl + Shift + W</code> (macOS: <code>⌘ + Shift + W</code>)</li>
+                <li><strong>設定を開く:</strong> <code>Ctrl + F12</code> (macOS: <code>⌘ + ,</code>)</li>
+                <li><strong>クイックコマンドを開く:</strong> <code>F2</code> (macOS: <code>⌘ + E</code> または <code>⌘ + F2</code>)</li>
+                <li><strong>全画面表示の切り替え:</strong> <code>F11</code> (macOS: <code>Control + ⌘ + F</code>)</li>
+                <li><strong>ページの再読み込み:</strong> <code>F5</code> または <code>Ctrl + R</code> (macOS: <code>⌘ + R</code>)</li>
+                <li><strong>ページの強制再読み込み（キャッシュを無視）:</strong> <code>Ctrl + F5</code> または <code>Ctrl + Shift + R</code> (macOS: <code>⌘ + Shift + R</code>)</li>
+            </ul>
+
+            <h3>タブ操作</h3>
+            <ul>
+                <li><strong>次のタブへ移動:</strong> <code>Ctrl + Tab</code> または <code>Ctrl + PgDn</code> (macOS: <code>⌃ + Tab</code> または <code>⌘ + Option + →</code>)</li>
+                <li><strong>前のタブへ移動:</strong> <code>Ctrl + Shift + Tab</code> または <code>Ctrl + PgUp</code> (macOS: <code>⌃ + Shift + Tab</code> または <code>⌘ + Option + ←</code>)</li>
+                <li><strong>指定した番号のタブへ移動:</strong> <code>Ctrl + 1</code> ～ <code>Ctrl + 9</code> (macOS: <code>⌘ + 1</code> ～ <code>⌘ + 9</code>)</li>
+                <li><strong>タブをピン留め/ピン留め解除:</strong> 選択中のタブを右クリックしてコンテキストメニューから選択</li>
+                <li><strong>タブを複製:</strong> <code>Ctrl + D</code> (macOS: <code>⌘ + D</code>)</li>
+                <li><strong>タブスタックを作成:</strong> 複数タブを選択し右クリック</li>
+                <li><strong>タブのタイリング:</strong> 複数タブを選択し右クリック</li>
+            </ul>
+
+            <h3>ナビゲーション</h3>
+            <ul>
+                <li><strong>戻る:</strong> <code>Alt + ←</code> (macOS: <code>⌘ + ←</code>)</li>
+                <li><strong>進む:</strong> <code>Alt + →</code> (macOS: <code>⌘ + →</code>)</li>
+                <li><strong>ホームに戻る:</strong> <code>Alt + Home</code> (macOS: <code>Fn + ←</code> またはカスタム設定)</li>
+                <li><strong>ページの一番上へ:</strong> <code>Home</code> (macOS: <code>⌘ + ↑</code>)</li>
+                <li><strong>ページの一番下へ:</strong> <code>End</code> (macOS: <code>⌘ + ↓</code>)</li>
+                <li><strong>検索バーにフォーカス:</strong> <code>Ctrl + K</code> または <code>Ctrl + E</code> (macOS: <code>⌘ + K</code> または <code>⌘ + E</code>)</li>
+                <li><strong>アドレスバーにフォーカス:</strong> <code>F8</code> または <code>Ctrl + L</code> (macOS: <code>⌘ + L</code>)</li>
+            </ul>
+
+            <h3>表示</h3>
+            <ul>
+                <li><strong>ズームイン:</strong> <code>Ctrl + +</code> (macOS: <code>⌘ + +</code>)</li>
+                <li><strong>ズームアウト:</strong> <code>Ctrl + -</code> (macOS: <code>⌘ + -</code>)</li>
+                <li><strong>ズームをリセット:</strong> <code>Ctrl + 0</code> (macOS: <code>⌘ + 0</code>)</li>
+                <li><strong>サイドパネルの表示/非表示:</strong> <code>F4</code> (macOS: <code>⌘ + G</code>)</li>
+                <li><strong>ステータスバーの表示/非表示:</strong> <code>Ctrl + Shift + S</code> (macOS: <code>⌘ + Shift + S</code>)</li>
+            </ul>
+
+            <p class="note">
+                Vivaldiのショートカットキーは、「設定」→「キーボード」から**自由にカスタマイズ**できます。自分にとって使いやすいように設定を調整し、Vivaldiをさらにパーソナルなブラウザにしましょう。
+            </p>
+        </div>
+    </details>
+
+    ---
+    <h2 id="section-faq">よくある質問（FAQ）</h2>
+    <details>
+        <summary>Q1: Vivaldiは日本語に対応していますか？</summary>
+        <div class="content">
+            <p>A1: **はい、完全に日本語に対応しています。** インストール時や初回起動時に日本語を選択できますし、設定画面やメニューも全て日本語で表示されます。</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Q2: Chromeの拡張機能はVivaldiでも使えますか？</summary>
+        <div class="content">
+            <p>A2: **はい、使えます。** Vivaldiは<span class="term-popup" data-term="Chromium">Chromium</span>をベースにしているため、Google <span class="term-popup" data-term="ChromeWebStore">Chromeウェブストア</span>の拡張機能が公開されている「Chromeウェブストア」から、ほとんどの拡張機能をVivaldiにインストールして利用することができます。</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Q3: Vivaldiは重いですか？</summary>
+        <div class="content">
+            <p>A3: 多くの高機能が内蔵されているため、<span class="term-popup" data-term="Chrome">Chrome</span>などのシンプルなブラウザと比較すると、若干メモリ使用量が多い傾向にあります。しかし、これはVivaldiの提供する豊富な機能と引き換えであり、PCのスペックによっては体感速度に大きな差は感じられないこともあります。また、「タブの休止」機能など、メモリ使用量を抑えるための工夫もされています。</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Q4: Vivaldiは無料で使えますか？</summary>
+        <div class="content">
+            <p>A4: **はい、完全に無料で利用できます。** Vivaldiはユーザーから直接収益を得るモデルではなく、検索エンジンの提携（デフォルト検索エンジンなど）や、独自のサービス（Vivaldi Socialなど）で収益を上げています。ユーザーのデータ収集や広告表示で収益を上げることはありません。</p>
+        </div>
+    </details>
+
+    <details>
+        <summary>Q5: プライバシーは本当に保護されていますか？</summary>
+        <div class="content">
+            <p>A5: **はい、Vivaldiはユーザーのプライバシー保護を非常に重視しています。** 彼らはユーザーの閲覧履歴や個人情報を追跡・収集しないことを明言しており、データはVivaldi社のサーバーには送信されません。同期機能を利用する場合も、データはエンドツーエンドで暗号化されます。また、デフォルトで広告ブロッカーと<span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>を搭載している点も、プライバシー保護への強い姿勢を示しています。</p>
+        </div>
+    </details>
+    ---
+    <h2 id="section-deep-dive">深い理解を得たい人のための解説</h2>
+    <div class="content">
+        <details>
+            <summary><span class="term-popup" data-term="Chromium">Chromium</span>とVivaldiの関係</summary>
+            <div class="content">
+                <p>VivaldiはGoogleが開発している「<span class="term-popup" data-term="Chromium">Chromium</span>」というオープンソースプロジェクトをベースにしています。これは、Google <span class="term-popup" data-term="Chrome">Chrome</span>の基盤となる部分であり、多くのWebブラウザ（Microsoft Edge、Brave、<span class="term-popup" data-term="Opera">Opera</span>など）がこのChromiumを土台として開発されています。</p>
+                <ul>
+                    <li><strong>Chromiumの利点:</strong>
+                        <ul>
+                            <li><strong>レンダリングエンジン:</strong> Chromiumは「Blink」という高速なレンダリングエンジン（Webページを描画するソフトウェア）と、「V8」という強力なJavaScriptエンジンを使用しています。これにより、最新のWeb標準に迅速に対応し、高速なウェブ表示とJavaScript実行が可能です。</li>
+                            <li><strong>高い互換性:</strong> 多くなWebサイトがChromeを基準に開発されているため、ChromiumベースのブラウザはWebサイトの表示崩れが少なく、高い互換性を持ちます。</li>
+                            <li><strong>豊富な拡張機能:</strong> <span class="term-popup" data-term="ChromeWebStore">Chromeウェブストア</span>で提供されている数多くの拡張機能を利用できるため、ユーザーは自分のニーズに合わせてブラウザをカスタマイズできます。</li>
+                        </ul>
+                    </li>
+                    <li><strong>Vivaldiの独自性:</strong>
+                        <p>VivaldiはChromiumをベースにしながらも、その上にVivaldi独自の<span class="term-popup" data-term="UI">UI</span>（ユーザーインターフェース）や豊富な機能をC++とReact（JavaScriptのライブラリ）で構築しています。これにより、単なるChromiumの派生版ではなく、Vivaldi独自の個性を確立しています。</p>
+                        <p>Googleのサービスとの連携は最小限に抑えられ、ユーザーのプライバシーを尊重する設計思想が貫かれています。Vivaldiのほとんどの独自機能は、ChromiumにはないVivaldiチームによる独自開発であり、これが<span class="term-popup" data-term="Chrome">Chrome</span>との最大の違いとなっています。</p>
+                    </li>
+                </ul>
+            </div>
+        </details>
+
+        <details>
+            <summary>Vivaldiの「パーソナライズ」哲学</summary>
+            <div class="content">
+                <p>Vivaldiの最大の魅力であり、開発の根幹にあるのが「**パーソナライズ（自分らしさ）**」という哲学です。</p>
+                <ul>
+                    <li><strong>ユーザー中心の開発:</strong>
+                        <p>Vivaldiの創業者であるジョン・フォン・テッツナー氏は、かつての<span class="term-popup" data-term="Opera">Opera</span>ブラウザがシンプルな方向へシフトしたことに不満を抱くパワーユーザーのために、より高機能でカスタマイズ性の高いブラウザを提供することを目指しました。Vivaldiの開発は、ユーザーからのフィードバックを積極的に取り入れ、それを機能に反映させることで行われています。</p>
+                    </li>
+                    <li><strong>無限のカスタマイズ:</strong>
+                        <p>Vivaldiでは、単にテーマを変えるだけでなく、タブの配置、アドレスバーの位置、サイドパネルの表示/非表示、マウスジェスチャーのパターン、キーボードショートカットの割り当て、検索エンジンの細かな設定、さらには個々のウェブサイトに対する表示設定まで、文字通り「無限」に近いカスタマイズが可能です。</p>
+                        <p>これにより、ユーザーは自分のワークフローや視覚的な好みに合わせて、ブラウザを「自分だけの道具」として作り上げることができます。一般的なブラウザが提供する「画一的な体験」ではなく、ユーザー一人ひとりのニーズに応えることを目指しているのがVivaldiの大きな特徴です。</p>
+                    </li>
+                    <li><strong>生産性の追求:</strong>
+                        <p>パーソナライズは単なる見た目の問題に留まりません。<span class="term-popup" data-term="TabStack">タブスタック</span>や<span class="term-popup" data-term="TabTiling">タブタイリング</span>、<span class="term-popup" data-term="WebPanel">ウェブパネル</span>、<span class="term-popup" data-term="CommandChain">コマンドチェイン</span>などの機能は、大量の情報を扱うユーザーや、複数のタスクを同時にこなすユーザーの生産性を飛躍的に向上させるように設計されています。ユーザーがブラウザの操作に時間を奪われることなく、コンテンツそのものに集中できるよう、きめ細やかな配慮がなされています。</p>
+                    </li>
+                </ul>
+                <p>このパーソナライズ哲学が、Vivaldiを単なるWebブラウザではなく、ユーザーのデジタルライフの中心となる「パーソナルツール」たらしめているのです。</p>
+            </div>
+        </details>
+
+        <details>
+            <summary>Vivaldiの歴史</summary>
+            <div class="content">
+                <p>Vivaldiの物語は、<span class="term-popup" data-term="Opera">Opera</span>ブラウザの歴史と深く結びついています。</p>
+                <ol>
+                    <li><strong>Operaからの独立 (2010年代前半):</strong>
+                        <p>かつて革新的なブラウザとして人気を博した<span class="term-popup" data-term="Opera">Opera</span>は、2010年代前半にレンダリングエンジンを独自のものから<span class="term-popup" data-term="Chromium">Chromium</span>ベースへと移行し、同時にシンプルな機能へと方向転換しました。この変化は、多くのOperaの熱心なユーザー、特に「パワーユーザー」と呼ばれる層からの不満を呼びました。</p>
+                    </li>
+                    <li><strong>Vivaldi Technologies設立 (2013年):</strong>
+                        <p>この状況に危機感を覚えたのが、<span class="term-popup" data-term="Opera">Opera</span>の共同創業者であり元CEOである**ジョン・フォン・テッツナー**氏です。彼は、ユーザーの自由な選択肢と高度なカスタマイズ性を取り戻すことを目指し、2013年に「Vivaldi Technologies」を設立しました。</p>
+                    </li>
+                    <li><strong>最初のプレビューリリース (2015年):</strong>
+                        <p>2015年1月27日、Vivaldiは最初の「テクニカルプレビュー」版を公開しました。この時点で、既に<span class="term-popup" data-term="TabStack">タブスタック</span>や<span class="term-popup" data-term="WebPanel">ウェブパネル</span>といった現在のVivaldiの基礎となる機能が搭載されており、往年のOperaユーザーを彷彿とさせるコンセプトが注目を集めました。</p>
+                    </li>
+                    <li><strong>Vivaldi 1.0 リリース (2016年):</strong>
+                        <p>活発な開発とユーザーからのフィードバックを反映させながら、約1年後の2016年4月6日、ついに**Vivaldi 1.0**が正式にリリースされました。「あなたのやり方でWebを」というスローガンのもと、高速なレンダリングと豊富なカスタマイズオプションが特徴でした。</p>
+                    </li>
+                    <li><strong>継続的な進化:</strong>
+                        <p>1.0リリース以降も、Vivaldiは非常に高い頻度でアップデートを続けています。内蔵メーラー、カレンダー、<span class="term-popup" data-term="RSSReader">RSSリーダー</span>の統合（2020年）、Android版のリリース、数多くの<span class="term-popup" data-term="UI">UI</span>改善や新機能の追加など、常に進化を続けています。</p>
+                        <p>Vivaldiの歴史は、大手ブラウザが効率化やシンプル化を追求する中で、あえて「機能性とカスタマイズ性」というニッチながらも根強い需要に応えようとした挑戦の歴史と言えます。ユーザーの声を最優先するその開発姿勢は、今も変わらずVivaldiの大きな強みとなっています。</p>
+                    </li>
+                </ol>
+            </div>
+        </details>
+    </div>
+
+    <div id="popupWindow" class="popup-window">
+        <button class="close-button" onclick="closePopup()">&times;</button>
+        <h4 id="popupTitle"></h4>
+        <p id="popupContent"></p>
+    </div>
+    <div id="overlay" class="overlay" onclick="closePopup()"></div>
+
+    <script>
+        // Vivaldiひとくちメモのデータ
+        const onePointMemos = [
+            '💡 Vivaldiは<span class="term-popup" data-term="Opera">Opera</span>の元CEOが開発！',
+            '💡 <span class="term-popup" data-term="TabStack">タブスタック</span>でタブをフォルダ分け！',
+            '💡 <span class="term-popup" data-term="WebPanel">ウェブパネル</span>でSNSをサイドバーに！',
+            '💡 マウスジェスチャーで楽々操作！',
+            '💡 <span class="term-popup" data-term="CommandChain">コマンドチェイン</span>で複数操作を一括実行！',
+            '💡 スクリーンショット機能内蔵！',
+            '💡 リーディングリストで後で読む記事を保存！',
+            '💡 メモ機能でウェブページをメモ！',
+            '💡 独自の広告ブロッカー搭載！',
+            '💡 <span class="term-popup" data-term="TrackerBlocker">トラッカーブロッカー</span>でプライバシー保護！',
+            '💡 <span class="term-popup" data-term="BreakMode">ブレイクモード</span>で休憩を促す！',
+            '💡 <span class="term-popup" data-term="ChromeWebStore">クロームウェブストア</span>の拡張機能も使える！',
+            '💡 スタートページを自由にカスタマイズ！',
+            '💡 テーマ機能で見た目を変更！',
+            '💡 スケジュールテーマで時間帯に合わせた見た目！',
+            '💡 アドレスバーを上下左右に配置可能！',
+            '💡 ステータスバーもカスタマイズ自在！',
+            '💡 パネル表示でサイドバーに便利機能！',
+            '💡 ダウンロードパネルで進捗を確認！',
+            '💡 履歴パネルで過去の閲覧を検索！',
+            '💡 ブックマークパネルで素早くアクセス！',
+            '💡 パネルの幅を自由に調整！',
+            '💡 Vivaldiアカウントで設定を同期！',
+            '💡 タブのプレビュー機能で内容を確認！',
+            '💡 <span class="term-popup" data-term="TabTiling">タブのタイリング</span>で複数ページを並べて表示！',
+            '💡 ページアクションでフィルターを適用！',
+            '💡 内蔵メーラーでメール管理！',
+            '💡 内蔵カレンダーでスケジュール管理！',
+            '💡 <span class="term-popup" data-term="RSSReader">RSSリーダー</span>で最新情報をチェック！',
+            '💡 検索エンジンの設定を細かく調整！',
+            '💡 <span class="term-popup" data-term="QuickCommands">クイックコマンド</span>でキーボード操作！',
+            '💡 ページ内検索も進化！',
+            '💡 画像の読み込みをブロックして高速化！',
+            '💡 アニメーションGIFの再生を制御！',
+            '💡 オーディオインジケーターで音が出ているタブを確認！',
+            '💡 タブのミュート機能！',
+            '💡 タブをピン留めして常に表示！',
+            '💡 ゴミ箱アイコンで閉じたタブを復元！',
+            '💡 タブの複製機能！',
+            '💡 タブの休止機能でメモリ節約！',
+            '💡 アドレスバーに計算式を直接入力！',
+            '💡 ダウンロード時のフォルダを細かく指定！',
+            '💡 キャプチャ機能で選択範囲やページ全体を保存！',
+            '💡 QRコードジェネレーター内蔵！',
+            '💡 画像のEXIF情報を表示！',
+            '💡 ページソースビューアもカスタマイズ！',
+            '💡 <span class="term-popup" data-term="DeveloperTools">デバッグツール</span>も充実！',
+            '💡 Vivaldiはプライバシー重視の設計！',
+            '💡 ユーザーデータはVivaldi社に送信されない！',
+            '💡 暗号化された同期サービス！',
+            '💡 <span class="term-popup" data-term="Chromium">Chromium</span>ベースで高い互換性！',
+            '💡 Windows, macOS, Linux, Androidで利用可能！',
+            '💡 更新頻度が高く新機能が続々追加！',
+            '💡 スピードダイヤルでよく使うサイトに素早くアクセス！',
+            '💡 スピードダイヤルフォルダで整理整頓！',
+            '💡 スピードダイヤルの背景画像をカスタマイズ！',
+            '💡 ブックマークバーを自由に表示/非表示！',
+            '💡 リーディングモードで広告なしで記事を読む！',
+            '💡 フォントのサイズや種類を細かく調整！',
+            '💡 カラーテーマを自由に作成！',
+            '💡 <span class="term-popup" data-term="Accessibility">アクセシビリティ</span>機能も充実！',
+            '💡 タッチスクリーン対応！',
+            '💡 キーボードショートカットを自由に割り当て！',
+            '💡 単一キーショートカットで一発操作！',
+            '💡 ウェブサイトごとに設定をカスタマイズ！',
+            '💡 ポップアップのブロックを細かく制御！',
+            '💡 ロード時間の表示！',
+            '💡 検索バーを自由に表示/非表示！',
+            '💡 <span class="term-popup" data-term="CaretBrowse">キャレットブラウジング</span>機能！',
+            '💡 複数のプロファイルを作成！',
+            '💡 ゲストプロファイルで一時的な利用！',
+            '💡 VPNサービスは搭載されていないが拡張機能で対応可能！',
+            '💡 シークレットモードも搭載！',
+            '💡 開発者ツールも<span class="term-popup" data-term="Chromium">Chromium</span>ベース！',
+            '💡 Vivaldiはオープンソースではないが、オープンウェブ技術を使用！',
+            '💡 コミュニティフォーラムが活発！',
+            '💡 不具合報告で開発に貢献！',
+            '💡 新機能のテスト版（スナップショット）も提供！',
+            '💡 設定項目が非常に豊富！',
+            '💡 細かい部分までこだわりたい人に最適！',
+            '💡 起動時のページを細かく設定！',
+            '💡 セッションを保存して再開！',
+            '💡 リンクをバックグラウンドで開くオプション！',
+            '💡 検索候補の表示を制御！',
+            '💡 フォームの自動入力を管理！',
+            '💡 パスワードマネージャー内蔵！',
+            '💡 支払い方法の保存機能！',
+            '💡 <span class="term-popup" data-term="PrivacySandbox">プライバシーサンドボックス</span>設定！',
+            '💡 通知の許可設定を管理！',
+            '💡 位置情報の許可設定を管理！',
+            '💡 カメラ/マイクの許可設定を管理！',
+            '💡 クリップボードへのアクセスを制御！',
+            '💡 未保存の変更を警告！',
+            '💡 起動時に前回のセッションを復元！',
+            '💡 ズームレベルをページごとに記憶！',
+            '💡 ジェスチャーの感度を調整！',
+            '💡 プロキシ設定もブラウザ内で！',
+            '💡 サイトデータの削除を柔軟に！',
+            '💡 SSL/TLS証明書のエラー表示を詳細に！',
+            '💡 ウェブサイトごとのパーミッション設定！',
+            '💡 ダウンロードの開始/一時停止/再開！',
+            '💡 特定のファイルタイプを自動で開く設定！',
+            '💡 Vivaldiは常に進化を続けるブラウザ！',
+            '💡 カスタマイズ好きにはたまらない！',
+            '💡 あなただけのブラウザを作ろう！',
+            '💡 隠れた機能を見つけるのも楽しい！',
+        ];
+
+        // 配列をシャッフルする関数
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // ティッカーにランダムなメモを挿入
+            const tickerWrap = document.getElementById('tickerWrap');
+            const shuffledMemos = shuffleArray([...onePointMemos]); // 元の配列を破壊しないようにコピー
+            shuffledMemos.forEach(memo => {
+                const span = document.createElement('span');
+                span.className = 'ticker-item';
+                span.innerHTML = memo;
+                tickerWrap.appendChild(span);
+            });
+
+            // ティッカーの長さに応じてアニメーション速度を調整（JavaScriptで動的に計算）
+            const totalWidth = tickerWrap.scrollWidth;
+            const containerWidth = tickerWrap.parentElement.offsetWidth;
+            if (totalWidth > containerWidth) {
+                const animationDuration = totalWidth / 50; // 1秒あたり50pxの速度
+                tickerWrap.style.animationDuration = `${animationDuration}s`;
+            } else {
+                // コンテンツがコンテナより短い場合はアニメーションを停止し中央寄せ
+                tickerWrap.style.animation = 'none';
+                tickerWrap.style.paddingLeft = '0';
+                tickerWrap.style.justifyContent = 'center'; /* flexコンテナとして設定された場合に有効 */
+                tickerWrap.style.width = '100%';
+                tickerWrap.style.textAlign = 'center'; /* fallback for text alignment */
+            }
+
+            // アコーディオンメニューの単一オープン化
+            const detailsElements = document.querySelectorAll('details');
+            detailsElements.forEach(detail => {
+                detail.addEventListener('toggle', (event) => {
+                    if (detail.open) {
+                        detailsElements.forEach(otherDetail => {
+                            if (otherDetail !== detail && otherDetail.open) {
+                                otherDetail.open = false; // 他の開いているアコーディオンを閉じる
+                            }
+                        });
+                    }
+                });
+            });
+
+            // 用語説明ポップアップの初期化
+            initializeTermPopups();
+        });
+
+        // 用語説明ポップアップ機能
+        const terms = {
+            "Opera": {
+                title: "Opera (ブラウザ)",
+                description: "Vivaldiの創業者であるジョン・フォン・テッツナー氏が共同創業者であったブラウザです。かつては革新的な機能を多く持っていました。"
+            },
+            "TabStack": {
+                title: "タブスタック",
+                description: "Vivaldi独自の機能で、複数の関連するタブをグループ化して一つのタブのように扱うことができます。タブバーの整理に役立ちます。"
+            },
+            "WebPanel": {
+                title: "ウェブパネル",
+                description: "Vivaldiのサイドバーに任意のウェブサイトを常時表示できる機能です。SNSや辞書、チャットツールなどをメインのブラウジングを邪魔せずに利用できます。"
+            },
+            "CommandChain": {
+                title: "コマンドチェイン",
+                description: "複数のブラウザコマンドを組み合わせて、一つのアクション（例: キーボードショートカット、マウスジェスチャー）で連続して実行できるVivaldiの高度な機能です。"
+            },
+            "TrackerBlocker": {
+                title: "トラッカーブロッカー",
+                description: "ウェブサイトがユーザーの行動を追跡するために利用するスクリプトやクッキーなどをブロックする機能です。プライバシー保護に役立ちます。"
+            },
+            "BreakMode": {
+                title: "ブレイクモード",
+                description: "Vivaldi独自の機能で、集中したい時や休憩したい時に有効にすると、ブラウザ上の全てのコンテンツが非表示になり、オーディオもミュートされます。"
+            },
+            "ChromeWebStore": {
+                title: "Chromeウェブストア",
+                description: "Google Chrome向けの拡張機能やテーマが公開されているオンラインストアです。VivaldiもChromiumベースのため、ここから多くの拡張機能を利用できます。"
+            },
+            "TabTiling": {
+                title: "タブのタイリング",
+                description: "Vivaldi独自の機能で、複数のウェブページを一つのウィンドウ内でタイル状に並べて表示できます。情報比較やマルチタスクに便利です。"
+            },
+            "RSSReader": {
+                title: "RSSリーダー",
+                description: "ウェブサイトの更新情報を自動的に収集・表示する機能です。Vivaldiにはこれが内蔵されており、ニュースサイトやブログの最新情報を一元的に管理できます。"
+            },
+            "QuickCommands": {
+                title: "クイックコマンド",
+                description: "F2キーなどで表示される検索バーのようなインターフェースで、ブラウザ内の様々な操作（タブ検索、設定変更、コマンド実行など）をキーボード入力だけで素早く行えます。"
+            },
+            "DeveloperTools": {
+                title: "開発者ツール",
+                description: "ウェブ開発者がウェブページの構造、スタイル、スクリプトなどをデバッグ、検査、編集するためのツールです。VivaldiはChromiumベースなので、Chromeと同様の機能を提供します。"
+            },
+            "Chromium": {
+                title: "Chromium",
+                description: "Google Chromeの基盤となっているオープンソースのウェブブラウザプロジェクトです。Vivaldiを含む多くのブラウザがこれをベースに開発されています。"
+            },
+            "Chrome": {
+                title: "Google Chrome",
+                description: "Googleが開発している人気のウェブブラウザです。VivaldiはChromiumをベースにしていますが、Chromeとは異なる独自の機能と哲学を持っています。"
+            },
+            "UI": {
+                title: "UI (User Interface)",
+                description: "ユーザーインターフェースの略で、ユーザーがコンピュータやソフトウェアと対話するための視覚的な要素や操作方法の総称です。VivaldiはUIのカスタマイズ性が非常に高いです。"
+            },
+            "URL": {
+                title: "URL (Uniform Resource Locator)",
+                description: "インターネット上のウェブページやファイルなどのリソースの場所を示す統一的なアドレスです。例: https://www.example.com/"
+            },
+            "Accessibility": {
+                title: "アクセシビリティ",
+                description: "高齢者や障害者を含む、あらゆる人が情報やサービスを問題なく利用できるための設計や機能のことです。Vivaldiもアクセシビリティ機能を充実させています。"
+            },
+            "CaretBrowse": {
+                title: "キャレットブラウジング",
+                description: "キーボードのカーソル（キャレット）を使ってウェブページ内を移動し、テキストを選択したり、リンクをたどったりできる機能です。マウスを使わずに操作したい場合に便利です。"
+            },
+            "PrivacySandbox": {
+                title: "プライバシーサンドボックス",
+                description: "Googleが提案している、ユーザーのプライバシーを保護しつつ、ウェブ上の広告配信や計測を可能にするための新たな技術仕様のセットです。"
+            }
+        };
+
+        function initializeTermPopups() {
+            // .term-popup要素にイベントリスナーを再設定
+            document.querySelectorAll('.term-popup').forEach(element => {
+                // 既存のイベントリスナーが重複しないように一度削除してから追加
+                element.removeEventListener('click', handleTermClick);
+                element.addEventListener('click', handleTermClick);
+            });
+        }
+
+        function handleTermClick() {
+            const termKey = this.dataset.term;
+            const termInfo = terms[termKey];
+
+            if (termInfo) {
+                popupTitle.textContent = termInfo.title;
+                popupContent.textContent = termInfo.description;
+                popupWindow.style.display = 'block';
+                overlay.style.display = 'block';
+            }
+        }
+
+        function closePopup() {
+            popupWindow.style.display = 'none';
+            overlay.style.display = 'none';
+        }
+
+        // サイドナビゲーション（ハンバーガーメニュー）
+        function openNav() {
+            document.getElementById("mySidenav").style.width = "250px";
+        }
+
+        function closeNav() {
+            document.getElementById("mySidenav").style.width = "0";
+        }
+
+        // 目次リンクをクリックしたらサイドナビを閉じる
+        document.querySelectorAll('.sidenav a').forEach(anchor => {
+            anchor.addEventListener('click', function() {
+                closeNav();
+            });
+        });
+    </script>
+</body>
+</html>
